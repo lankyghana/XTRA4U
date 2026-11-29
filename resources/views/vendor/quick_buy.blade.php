@@ -351,6 +351,9 @@ document.addEventListener('alpine:init', () => {
         submitting: false,
 
         init() {
+            // Open on the first tab that has something to sell (Data Bundles when it does).
+            const firstWithProducts = this.categories.findIndex(c => this.productsCountForCategory(c.value) > 0);
+            if (firstWithProducts > 0) this.categoryIndex = firstWithProducts;
             this.autoSelectDefaultService();
         },
 

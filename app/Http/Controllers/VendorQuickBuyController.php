@@ -8,6 +8,7 @@ use App\Models\Vendor;
 use App\Models\ResellerProduct;
 use App\Models\WalletTopup;
 use App\Models\NetworkService;
+use App\Support\ServiceAvailability;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -48,6 +49,8 @@ class VendorQuickBuyController extends Controller
             ->orderBy('created_at')
             ->get()
             ->map(function ($p) {
+                // The category lives in the description metadata (there is no column); it picks the tab.
+                $p->category = ServiceAvailability::categoryForProduct($p);
                 $p->base_price = (float) ($p->min_base_price ?? $p->price);
 
                 // Prefer decoded JSON description when available (keeps UI readable)
@@ -85,7 +88,7 @@ class VendorQuickBuyController extends Controller
                 $validity = $this->cleanMetaValue(data_get($decoded, 'validity'));
                 $network = $this->cleanMetaValue(data_get($decoded, 'network'));
                 $tag = $this->cleanMetaValue(data_get($decoded, 'tag'));
-                $category = $prod->category ?? $this->cleanMetaValue(data_get($decoded, 'category'));
+                $category = ServiceAvailability::categoryForProduct($prod);
 
                 // Create a lightweight display object for the reseller listing.
                 return (object) [
