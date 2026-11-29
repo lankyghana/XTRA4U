@@ -37,6 +37,9 @@ final class OfferAvailability
     /** @var array<string,array<string,string>> category => [offer key => label] of CLOSED offers */
     private array $closed = [];
 
+    /** @var array<string,bool> category => is the whole category closed */
+    private array $closedCategories = [];
+
     public static function key(string $name): string
     {
         $key = (string) preg_replace('/[^\p{L}\p{N}]+/u', '', mb_strtolower($name));
@@ -71,6 +74,15 @@ final class OfferAvailability
         $meta = json_decode((string) $product->description, true);
 
         return is_array($meta) && $this->isMetaClosed(ServiceAvailability::categoryForProduct($product), $meta);
+    }
+
+    /** True when a product cannot be sold: its whole category, or its network / service, is closed. */
+    public function isProductUnavailable(?Product $product): bool
+    {
+        $category = ServiceAvailability::categoryForProduct($product);
+        $this->closedCategories[$category] ??= ServiceAvailability::isClosedFresh($category);
+
+        return $this->closedCategories[$category] || $this->isProductClosed($product);
     }
 
     /** @param array<string,mixed> $meta a product's decoded description */

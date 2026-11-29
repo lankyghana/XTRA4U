@@ -154,15 +154,13 @@ class CheckoutController extends Controller
 
         $allProducts = $allProducts->concat($resellerProducts);
 
-        // Customers are not shown networks / services an admin has closed; signed-in vendors are unaffected.
-        if (! Auth::guard('vendor')->check()) {
-            $offers = new OfferAvailability;
-            $allProducts = $allProducts->reject(function ($p) use ($offers) {
-                $category = $p->metadata['category'] ?? config('storefront.default_category', 'data');
+        // Networks / services an admin has closed are not offered to anyone.
+        $offers = new OfferAvailability;
+        $allProducts = $allProducts->reject(function ($p) use ($offers) {
+            $category = $p->metadata['category'] ?? config('storefront.default_category', 'data');
 
-                return is_string($category) && $offers->isMetaClosed($category, $p->metadata);
-            });
-        }
+            return is_string($category) && $offers->isMetaClosed($category, $p->metadata);
+        });
 
         // Shuffle to randomize and reduce monopoly
         $allProducts = $allProducts->shuffle();

@@ -12,9 +12,9 @@
     <div class="mb-8 rounded-xl border border-violet-200 bg-violet-50 p-5 text-gray-800">
         <h2 class="text-lg font-semibold">Control what customers can buy</h2>
         <p class="mt-1 text-sm text-gray-600">
-            Closing a category, or just one network or service inside it, immediately stops customers from
-            purchasing it and shows them the message below. Vendors and admins are not affected and can keep
-            using their dashboards.
+            Closing a category, or just one network or service inside it, immediately stops it being bought,
+            by customers and through vendors' Quick Buy, and shows the message below. The rest of the vendor
+            and admin dashboards keeps working.
         </p>
     </div>
 

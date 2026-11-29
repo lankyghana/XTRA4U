@@ -198,11 +198,9 @@ class PurchaseController extends Controller
             abort(403, 'Wallet payment requires a signed-in vendor account.');
         }
 
-        // Service Availability: customers cannot buy a closed category or network / service. Vendor wallet
-        // purchases (dashboard Quick Buy) are deliberately unaffected.
-        if (! $payWithWallet
-            && (ServiceAvailability::isClosed(ServiceAvailability::categoryForProduct($product))
-                || (new OfferAvailability)->isProductClosed($product))) {
+        // Service Availability: nobody can buy a closed category or network / service, vendor wallet purchases
+        // (dashboard Quick Buy) included. Checked before any order is created or any wallet is debited.
+        if ((new OfferAvailability)->isProductUnavailable($product)) {
             throw ValidationException::withMessages([
                 'vendor_service_id' => ServiceAvailability::message(),
             ]);
