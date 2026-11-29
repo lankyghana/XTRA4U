@@ -9,6 +9,7 @@ use App\Models\VendorTier;
 use App\Models\VendorTierHistory;
 use App\Services\VendorTierQualificationService;
 use App\Support\DeliveryStatus;
+use App\Support\OfferAvailability;
 use App\Support\PlatformServiceVendor;
 use App\Support\ServiceAvailability;
 use Illuminate\Http\Request;
@@ -31,6 +32,7 @@ class AdminSettingsController extends Controller
         $availabilityMessage = ServiceAvailability::message();
         $openCount = collect($statuses)->filter()->count();
         $totalCount = count($statuses);
+        $offerCatalogue = (new OfferAvailability)->catalogue();
 
         $deliveryActive = DeliveryStatus::isActive();
         $deliveryLevel = DeliveryStatus::level();
@@ -64,7 +66,7 @@ class AdminSettingsController extends Controller
 
         return view('admin.settings.index', compact(
             'tab',
-            'categoryConfig', 'statuses', 'availabilityMessage', 'openCount', 'totalCount',
+            'categoryConfig', 'statuses', 'availabilityMessage', 'openCount', 'totalCount', 'offerCatalogue',
             'deliveryActive', 'deliveryLevel', 'deliveryMessage',
             'vendorApprovalSettings',
             'platformServiceAssignments', 'platformServiceVendorChoices',

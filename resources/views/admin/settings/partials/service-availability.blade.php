@@ -12,8 +12,9 @@
     <div class="mb-8 rounded-xl border border-violet-200 bg-violet-50 p-5 text-gray-800">
         <h2 class="text-lg font-semibold">Control what customers can buy</h2>
         <p class="mt-1 text-sm text-gray-600">
-            Closing a category immediately stops customers from purchasing that service and shows them
-            the message below. Vendors and admins are not affected and can keep using their dashboards.
+            Closing a category, or just one network or service inside it, immediately stops customers from
+            purchasing it and shows them the message below. Vendors and admins are not affected and can keep
+            using their dashboards.
         </p>
     </div>
 
@@ -39,30 +40,64 @@
                     $description = $categoryConfig[$category]['description'] ?? null;
 
                 @endphp
-                <label class="flex items-center justify-between gap-4 p-5 cursor-pointer hover:bg-gray-50">
-                    <div>
-                        <p class="text-sm font-semibold text-gray-900">{{ $label }}</p>
-                        @if ($description)
-                            <p class="mt-0.5 text-xs text-gray-500">{{ $description }}</p>
-                        @endif
+                <div>
+                    <label class="flex items-center justify-between gap-4 p-5 cursor-pointer hover:bg-gray-50">
+                        <div>
+                            <p class="text-sm font-semibold text-gray-900">{{ $label }}</p>
+                            @if ($description)
+                                <p class="mt-0.5 text-xs text-gray-500">{{ $description }}</p>
+                            @endif
 
-                    </div>
-                    <div class="flex items-center gap-3 shrink-0">
-                        <span class="text-xs font-medium {{ $isOpen ? 'text-green-600' : 'text-red-500' }}"
-                              x-data
-                              x-text="$refs['toggle_{{ $category }}']?.checked ? 'Open' : 'Closed'">
-                            {{ $isOpen ? 'Open' : 'Closed' }}
-                        </span>
-                        {{-- Checkbox present => open. Absent (unchecked) => closed. --}}
-                        <input type="checkbox"
-                               name="open[{{ $category }}]"
-                               value="1"
-                               x-ref="toggle_{{ $category }}"
-                               @checked($isOpen)
-                               class="h-5 w-9 appearance-none rounded-full bg-gray-300 checked:bg-green-500 relative cursor-pointer transition-colors
-                                      before:content-[''] before:absolute before:top-0.5 before:left-0.5 before:h-4 before:w-4 before:rounded-full before:bg-white before:transition-transform checked:before:translate-x-4">
-                    </div>
-                </label>
+                        </div>
+                        <div class="flex items-center gap-3 shrink-0">
+                            <span class="text-xs font-medium {{ $isOpen ? 'text-green-600' : 'text-red-500' }}"
+                                  x-data
+                                  x-text="$refs['toggle_{{ $category }}']?.checked ? 'Open' : 'Closed'">
+                                {{ $isOpen ? 'Open' : 'Closed' }}
+                            </span>
+                            {{-- Checkbox present => open. Absent (unchecked) => closed. --}}
+                            <input type="checkbox"
+                                   name="open[{{ $category }}]"
+                                   value="1"
+                                   x-ref="toggle_{{ $category }}"
+                                   @checked($isOpen)
+                                   class="h-5 w-9 appearance-none rounded-full bg-gray-300 checked:bg-green-500 relative cursor-pointer transition-colors
+                                          before:content-[''] before:absolute before:top-0.5 before:left-0.5 before:h-4 before:w-4 before:rounded-full before:bg-white before:transition-transform checked:before:translate-x-4">
+                        </div>
+                    </label>
+
+                    {{-- Individual networks / services inside this category. --}}
+                    @if (! empty($offerCatalogue[$category]))
+                        <div class="px-5 pb-4">
+                            <p class="text-xs font-medium text-gray-500">
+                                Or close only some of them{{ $isOpen ? '' : ' (applies once this category is open again)' }}:
+                            </p>
+                            <div class="mt-2 pl-4 border-l border-gray-200 divide-y divide-gray-100">
+                                @foreach ($offerCatalogue[$category] as $offerKey => $offer)
+                                    <label class="flex items-center justify-between gap-4 py-3 cursor-pointer"
+                                           x-data="{ open: {{ $offer['open'] ? 'true' : 'false' }} }">
+                                        <span class="text-sm text-gray-800">{{ $offer['label'] }}</span>
+                                        <span class="flex items-center gap-3 shrink-0">
+                                            <span class="text-xs font-medium {{ $offer['open'] ? 'text-green-600' : 'text-red-500' }}"
+                                                  :class="open ? 'text-green-600' : 'text-red-500'"
+                                                  x-text="open ? 'Open' : 'Closed'">
+                                                {{ $offer['open'] ? 'Open' : 'Closed' }}
+                                            </span>
+                                            <input type="hidden" name="offers_listed[{{ $category }}][]" value="{{ $offerKey }}">
+                                            <input type="checkbox"
+                                                   name="offer_open[{{ $category }}][{{ $offerKey }}]"
+                                                   value="1"
+                                                   x-model="open"
+                                                   @checked($offer['open'])
+                                                   class="h-5 w-9 appearance-none rounded-full bg-gray-300 checked:bg-green-500 relative cursor-pointer transition-colors
+                                                          before:content-[''] before:absolute before:top-0.5 before:left-0.5 before:h-4 before:w-4 before:rounded-full before:bg-white before:transition-transform checked:before:translate-x-4">
+                                        </span>
+                                    </label>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endif
+                </div>
             @endforeach
         </div>
 
