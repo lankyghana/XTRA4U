@@ -13,6 +13,7 @@ use App\Services\Payments\CheckoutIntentGuard;
 use App\Services\Payments\OrderPricingSnapshot;
 use App\Services\Payments\PaymentIntegrityGuard;
 use App\Services\PaymentService;
+use App\Support\OfferAvailability;
 use App\Support\PaymentFailureTransition;
 use App\Support\PaymentVerificationState;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -152,6 +153,16 @@ class CheckoutController extends Controller
             });
 
         $allProducts = $allProducts->concat($resellerProducts);
+
+        // Customers are not shown networks / services an admin has closed; signed-in vendors are unaffected.
+        if (! Auth::guard('vendor')->check()) {
+            $offers = new OfferAvailability;
+            $allProducts = $allProducts->reject(function ($p) use ($offers) {
+                $category = $p->metadata['category'] ?? config('storefront.default_category', 'data');
+
+                return is_string($category) && $offers->isMetaClosed($category, $p->metadata);
+            });
+        }
 
         // Shuffle to randomize and reduce monopoly
         $allProducts = $allProducts->shuffle();
@@ -347,7 +358,8 @@ class CheckoutController extends Controller
         // category an admin has closed.
         $categoryProduct = $resellerProduct?->product ?? $product;
         $category = \App\Support\ServiceAvailability::categoryForProduct($categoryProduct);
-        if (\App\Support\ServiceAvailability::isClosed($category)) {
+        if (\App\Support\ServiceAvailability::isClosed($category)
+            || (new OfferAvailability)->isProductClosed($categoryProduct)) {
             return response()->json([
                 'success' => false,
                 'message' => \App\Support\ServiceAvailability::message(),

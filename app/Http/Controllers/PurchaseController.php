@@ -15,7 +15,9 @@ use App\Services\Payments\OrderPricingSnapshot;
 use App\Services\Payments\PaymentIntegrityGuard;
 use App\Services\PaymentService;
 use App\Services\WalletService;
+use App\Support\OfferAvailability;
 use App\Support\PaymentIntegrity;
+use App\Support\ServiceAvailability;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -194,6 +196,16 @@ class PurchaseController extends Controller
             }
 
             abort(403, 'Wallet payment requires a signed-in vendor account.');
+        }
+
+        // Service Availability: customers cannot buy a closed category or network / service. Vendor wallet
+        // purchases (dashboard Quick Buy) are deliberately unaffected.
+        if (! $payWithWallet
+            && (ServiceAvailability::isClosed(ServiceAvailability::categoryForProduct($product))
+                || (new OfferAvailability)->isProductClosed($product))) {
+            throw ValidationException::withMessages([
+                'vendor_service_id' => ServiceAvailability::message(),
+            ]);
         }
 
         if ($payWithWallet && auth('vendor')->check()) {

@@ -111,6 +111,14 @@ class ResultCheckerCheckoutController extends Controller
             ], 404);
         }
 
+        // Service availability guard: an admin may have closed just this checker.
+        if ((new \App\Support\OfferAvailability)->isClosed('results', (string) $service->name)) {
+            return response()->json([
+                'success' => false,
+                'message' => \App\Support\ServiceAvailability::message(),
+            ], 422);
+        }
+
         $vendorSetting = VendorResultCheckerSetting::where('vendor_id', $vendor->id)
             ->where('service_id', $service->id)
             ->first();
