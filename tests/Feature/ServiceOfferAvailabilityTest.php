@@ -10,6 +10,7 @@ use App\Models\ResultCheckerOrder;
 use App\Models\User;
 use App\Models\Vendor;
 use App\Models\VendorResultCheckerSetting;
+use App\Models\WalletTopup;
 use App\Services\Catalogue\PublicCatalogueReadService;
 use App\Support\OfferAvailability;
 use App\Support\PlatformServiceCatalog;
@@ -186,6 +187,83 @@ class ServiceOfferAvailabilityTest extends TestCase
         ])->assertStatus(422)->assertJsonValidationErrors('vendor_service_id');
 
         $this->assertSame(0, Order::count());
+    }
+
+    private function quickBuyVendor(): Vendor
+    {
+        $vendor = Vendor::factory()->create(['is_approved' => true]);
+        WalletTopup::create([
+            'vendor_id' => $vendor->id,
+            'reference' => 'qb-topup',
+            'amount' => 50,
+            'status' => 'completed',
+            'consumed' => 0,
+            'metadata' => ['purpose' => 'wallet_topup'],
+        ]);
+        $this->actingAs($vendor, 'vendor');
+
+        return $vendor;
+    }
+
+    private function quickBuy(Product $product)
+    {
+        return $this->from(route('vendor.quick-buy.show'))->post(route('vendor.quick-buy.store'), [
+            'product_id' => (string) $product->id,
+            'recipient_phone_number' => '0244000000',
+            'payment_method' => 'wallet',
+        ]);
+    }
+
+    public function test_quick_buy_refuses_a_closed_network_without_touching_the_wallet(): void
+    {
+        $vendor = $this->quickBuyVendor();
+        $mtn = $this->product($vendor, ['network' => 'MTN']);
+        $telecel = $this->product($vendor, ['network' => 'Telecel']);
+        $this->close('data', 'MTN');
+        ServiceAvailability::setMessage('MTN is paused.');
+
+        $this->quickBuy($mtn)
+            ->assertRedirect(route('vendor.quick-buy.show'))
+            ->assertSessionHasErrors(['vendor_service_id' => 'MTN is paused.']);
+
+        $this->assertSame(0, Order::count());
+        $this->assertEquals(0, WalletTopup::first()->consumed);
+
+        $this->quickBuy($telecel)->assertSessionHasNoErrors();
+
+        $this->assertSame([$telecel->id], Order::pluck('vendor_service_id')->all());
+        $this->assertGreaterThan(0, (float) WalletTopup::first()->consumed);
+    }
+
+    public function test_quick_buy_refuses_a_closed_category(): void
+    {
+        $product = $this->product($this->quickBuyVendor(), ['network' => 'Telecel']);
+        ServiceAvailability::setOpen('data', false);
+
+        $this->quickBuy($product)->assertSessionHasErrors('vendor_service_id');
+
+        $this->assertSame(0, Order::count());
+        $this->assertEquals(0, WalletTopup::first()->consumed);
+    }
+
+    public function test_quick_buy_page_marks_closed_items_and_shows_refusals(): void
+    {
+        $vendor = $this->quickBuyVendor();
+        $mtn = $this->product($vendor, ['network' => 'MTN'], 'MTN 1GB');
+        $this->product($vendor, ['network' => 'Telecel'], 'Telecel 1GB');
+        $this->close('data', 'MTN');
+        ServiceAvailability::setMessage('MTN is paused.');
+
+        $closed = $this->get(route('vendor.quick-buy.show'))
+            ->assertOk()
+            ->viewData('products')
+            ->pluck('is_closed', 'name')
+            ->all();
+
+        $this->assertSame(['MTN 1GB' => true, 'Telecel 1GB' => false], $closed);
+
+        $this->followingRedirects();
+        $this->quickBuy($mtn)->assertOk()->assertSee('role="alert"', false)->assertSee('MTN is paused.');
     }
 
     public function test_storefront_and_platform_catalog_show_the_closed_network_without_packages(): void
