@@ -72,6 +72,7 @@ class PlatformServiceCatalog
             ->get();
 
         $services = collect();
+        $offers = new OfferAvailability;
 
         foreach ($settings as $setting) {
             $checker = $setting->service;
@@ -81,6 +82,22 @@ class PlatformServiceCatalog
             }
 
             if (! $checker->base_price || $checker->base_price <= 0) {
+                continue;
+            }
+
+            // Closed by an admin: still listed, marked closed, with nothing to buy.
+            if ($offers->isClosed('results', (string) $checker->name)) {
+                $services->push([
+                    'key' => 'results_checker_'.$checker->id,
+                    'name' => $checker->name,
+                    'category' => 'results',
+                    'logo' => $checker->image_url ?? '/images/default-provider.png',
+                    'is_results_checker' => true,
+                    'is_closed' => true,
+                    'closed_message' => ServiceAvailability::message(),
+                    'packages' => [],
+                ]);
+
                 continue;
             }
 
@@ -155,6 +172,8 @@ class PlatformServiceCatalog
             ->get()
             ->keyBy(fn ($service) => strtolower($service->name));
 
+        $offers = new OfferAvailability;
+
         foreach ($products as $product) {
             $meta = $product->structured_metadata ?? [];
             $serviceName = $product->display_service;
@@ -189,10 +208,23 @@ class PlatformServiceCatalog
                 ];
             }
 
+            // A closed network / service keeps its card but none of its packages.
+            if ($offers->isMetaClosed($category, $meta)) {
+                $grouped[$serviceKey]['has_closed'] = true;
+
+                continue;
+            }
+
             $grouped[$serviceKey]['packages'][] = $package;
         }
 
         foreach ($grouped as &$service) {
+            if (($service['has_closed'] ?? false) && $service['packages'] === []) {
+                $service['is_closed'] = true;
+                $service['closed_message'] = ServiceAvailability::message();
+            }
+            unset($service['has_closed']);
+
             usort($service['packages'], function ($a, $b) {
                 $ap = (float) ($a['price'] ?? 0);
                 $bp = (float) ($b['price'] ?? 0);

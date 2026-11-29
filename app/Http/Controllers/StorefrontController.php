@@ -9,6 +9,7 @@ use App\Models\Vendor;
 use App\Models\VendorResultCheckerSetting;
 use App\Services\UtilityBills\UtilityBillAvailability;
 use App\Support\MainStore;
+use App\Support\OfferAvailability;
 use App\Support\ServiceAvailability;
 use App\Support\SupersededCategories;
 use Illuminate\Support\Collection;
@@ -94,6 +95,8 @@ class StorefrontController extends Controller
             ->with('service')
             ->get();
 
+        $offers = new OfferAvailability;
+
         foreach ($vendorCheckerSettings as $setting) {
             $checker = $setting->service;
 
@@ -124,6 +127,16 @@ class StorefrontController extends Controller
                     ],
                 ],
             ];
+
+            // Closed by an admin: still listed, marked closed, with nothing to buy.
+            if ($offers->isClosed('results', (string) $checker->name)) {
+                $resultCheckerService = array_merge($resultCheckerService, [
+                    'is_closed' => true,
+                    'closed_message' => ServiceAvailability::message(),
+                    'packages' => [],
+                ]);
+            }
+
             $services->push($resultCheckerService);
         }
 
@@ -254,6 +267,8 @@ class StorefrontController extends Controller
                 return strtolower($service->name);
             });
 
+        $offers = new OfferAvailability;
+
         foreach ($products as $product) {
             $meta = $product->structured_metadata ?? [];
             $category = $meta['category'] ?? $defaultCategory;
@@ -295,11 +310,24 @@ class StorefrontController extends Controller
                 ];
             }
 
+            // A closed network / service keeps its card but none of its packages.
+            if ($offers->isMetaClosed((string) $category, $meta)) {
+                $grouped[$serviceKey]['has_closed'] = true;
+
+                continue;
+            }
+
             $grouped[$serviceKey]['packages'][] = $package;
         }
 
         // Sort packages within each service by price (ascending)
         foreach ($grouped as &$service) {
+            if (($service['has_closed'] ?? false) && $service['packages'] === []) {
+                $service['is_closed'] = true;
+                $service['closed_message'] = ServiceAvailability::message();
+            }
+            unset($service['has_closed']);
+
             usort($service['packages'], function ($a, $b) {
                 $ap = (float) ($a['price'] ?? 0);
                 $bp = (float) ($b['price'] ?? 0);

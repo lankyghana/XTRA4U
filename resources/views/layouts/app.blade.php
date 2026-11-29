@@ -129,14 +129,15 @@
                             ? this.categories.find((cat) => !cat.is_utility_bills && String(cat.value || '').toLowerCase().trim() === requested && hasServices(cat))
                             : null;
                         // Utility Bills is a link to its own page, never an auto-selected category.
-                        const firstAvailable = preferred || this.categories.find((cat) => !cat.is_utility_bills && hasServices(cat));
+                        // A category with something still open wins over one whose services are all closed.
+                        const hasOpenServices = (cat) => hasServices(cat) && (this.services || []).some((s) => !s.is_closed
+                            && String(s.category || '').toLowerCase().trim() === String(cat.value || '').toLowerCase().trim());
+                        const firstAvailable = preferred
+                            || this.categories.find((cat) => !cat.is_utility_bills && hasOpenServices(cat))
+                            || this.categories.find((cat) => !cat.is_utility_bills && hasServices(cat));
                         if (firstAvailable) {
+                            // Also pre-selects that category's first open service.
                             this.selectCategory(firstAvailable);
-                            // Optionally pre-select the first service under that category
-                            const matches = this.filteredServices;
-                            if (matches && matches.length) {
-                                this.selectedService = matches[0];
-                            }
                         }
 
 						if (this.initialPaymentFailed && this.initialPaymentFailureMessage) {
@@ -195,9 +196,9 @@
                     this.selectedPackage = null;
                     this.showAllPackages = true;
                     // Reveal services for the selected category.
-                    // If there are matching services, auto-select the first one and show packages (step 3)
-                    const matches = this.filteredServices;
-                    if (matches && matches.length) {
+                    // If there are open services, auto-select the first one and show packages (step 3)
+                    const matches = this.filteredServices.filter((s) => !s.is_closed);
+                    if (matches.length) {
                         this.selectedService = matches[0];
                         this.step = 3;
                     } else {
@@ -206,8 +207,9 @@
                 },
 
                 selectService(svc) {
-                    if (!svc) return;
-                    
+                    // Closed by an admin: shown, but not selectable (the server refuses it too).
+                    if (!svc || svc.is_closed) return;
+
                     // If this is an AFA service, redirect to AFA registration page
                     if (svc.is_afa && svc.afa_url) {
                         window.location.href = svc.afa_url;

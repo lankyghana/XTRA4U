@@ -159,12 +159,20 @@
                     <div
                         class="x4-pick-card"
                         :class="selectedService && selectedService.key === svc.key ? 'x4-pick-card is-selected' : 'x4-pick-card'"
+                        :style="svc.is_closed ? 'cursor: not-allowed; background-color: var(--x4-canvas-soft);' : ''"
+                        :aria-disabled="svc.is_closed ? 'true' : 'false'"
                         @click="selectService(svc)"
                     >
                         <img :src="svc.logo || '/images/default-provider.png'" alt="" class="flex-shrink-0" style="width: 40px; height: 40px; border-radius: var(--x4-r-sm); object-fit: cover;">
                         <div class="min-w-0">
                             <div class="x4-caption truncate" style="color: var(--x4-ink); font-weight: 500;" x-text="svc.name"></div>
-                            <div class="x4-micro-cap mt-0.5" style="color: var(--x4-ink-mute); text-transform: none;" x-text="svc.packages ? svc.packages.length + (svc.packages.length === 1 ? ' package' : ' packages') : ''"></div>
+                            <div class="x4-micro-cap mt-0.5" style="color: var(--x4-ink-mute); text-transform: none;" x-show="!svc.is_closed" x-text="svc.packages ? svc.packages.length + (svc.packages.length === 1 ? ' package' : ' packages') : ''"></div>
+                            <template x-if="svc.is_closed">
+                                <div>
+                                    <span class="x4-micro-cap" style="display: inline-block; margin-top: 4px; background-color: #fef3c7; color: #92400e; border-radius: var(--x4-r-pill); padding: 2px 8px;">Temporarily closed</span>
+                                    <div class="x4-micro-cap mt-1" style="color: var(--x4-ink-mute); text-transform: none;" x-text="svc.closed_message"></div>
+                                </div>
+                            </template>
                         </div>
                     </div>
                 </template>
