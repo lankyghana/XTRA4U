@@ -12,6 +12,7 @@ use App\Models\VendorResultCheckerSetting;
 use App\Services\Payments\CheckoutIntentGuard;
 use App\Services\Ussd\GwoSevo\GwoSevoProtocol;
 use App\Services\Ussd\UssdConfig;
+use App\Support\OfferAvailability;
 use App\Support\ServiceAvailability;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
@@ -207,6 +208,7 @@ class UssdMenuService
             ->orderBy('price')
             ->get()
             ->filter(fn (Product $p) => $this->isSellableBundle($p, $network))
+            ->reject($this->closedOfferFilter())
             ->take(7)
             ->values();
     }
@@ -248,7 +250,11 @@ class UssdMenuService
                 ->select('service_id'));
         }
 
-        return $query->get();
+        $offers = new OfferAvailability;
+
+        return $query->get()
+            ->reject(fn (NetworkService $s) => $offers->isClosed('results', (string) $s->name))
+            ->values();
     }
 
     /**
@@ -282,7 +288,8 @@ class UssdMenuService
 
         $service = NetworkService::find($serviceId);
 
-        return $service && $service->is_active ? $service : null;
+        return $service && $service->is_active
+            && ! (new OfferAvailability)->isClosed('results', (string) $service->name) ? $service : null;
     }
 
     /**
@@ -298,6 +305,14 @@ class UssdMenuService
     private function closedMessage(string $category): ?string
     {
         return ServiceAvailability::isClosed($category) ? ServiceAvailability::message() : null;
+    }
+
+    /** @return \Closure(Product): bool true for a product whose network / service an admin has closed */
+    private function closedOfferFilter(): \Closure
+    {
+        $offers = new OfferAvailability;
+
+        return fn (Product $p) => $offers->isProductClosed($p);
     }
 
     private function handleMainMenu(UssdSession $session, string $text): string
@@ -356,6 +371,10 @@ class UssdMenuService
 
             $selectedNetwork = $networks[$text];
 
+            if ((new OfferAvailability)->isClosed('data', $selectedNetwork)) {
+                return 'CON '.ServiceAvailability::message()."\n\n0. Back";
+            }
+
             $products = $this->usesAssignedVendorCatalog($session)
                 ? $this->assignedVendorBundles($session, $selectedNetwork)
                 : Product::where('is_active', true)->get()->filter(function ($p) use ($selectedNetwork) {
@@ -364,7 +383,7 @@ class UssdMenuService
                     $cat = $meta['category'] ?? 'data';
 
                     return strcasecmp($net, $selectedNetwork) === 0 && strcasecmp($cat, 'data') === 0;
-                })->sortBy('price')->take(7)->values();
+                })->reject($this->closedOfferFilter())->sortBy('price')->take(7)->values();
 
             if ($products->isEmpty()) {
                 return $this->usesAssignedVendorCatalog($session)
@@ -467,6 +486,10 @@ class UssdMenuService
         // category, or the price been zeroed, since the menu was shown.
         if ($closed = $this->closedMessage(ServiceAvailability::categoryForProduct($product))) {
             return "END {$closed}";
+        }
+
+        if ((new OfferAvailability)->isProductClosed($product)) {
+            return 'END '.ServiceAvailability::message();
         }
 
         if (! $this->isChargeable($product->price)) {
