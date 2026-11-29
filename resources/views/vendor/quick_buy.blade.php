@@ -79,6 +79,15 @@
 
 <x-vendor-layout :vendor="$vendor" title="Quick Buy" subtitle="Fast wallet-only orders" active="dashboard">
 <div class="w-full" x-data='quickBuy(@json($catalog), @json($categories))'>
+    {{-- A refused order redirects back here: say why (closed service, insufficient balance, ...). --}}
+    @if ($errors->any())
+        <div class="mb-4 rounded-xl border border-red-200 bg-red-50 px-5 py-3 text-sm text-red-700" role="alert">
+            @foreach ($errors->all() as $error)
+                <p>{{ $error }}</p>
+            @endforeach
+        </div>
+    @endif
+
     {{-- Header: wallet balance --}}
     <div class="bg-white rounded-xl border border-gray-100 shadow-sm p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-4">
         <div class="flex-1">
