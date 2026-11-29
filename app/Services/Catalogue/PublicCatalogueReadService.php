@@ -6,6 +6,7 @@ use App\Models\Product;
 use App\Models\ResellerProduct;
 use App\Models\Vendor;
 use App\Support\Money;
+use App\Support\OfferAvailability;
 use App\Support\PlatformServiceCatalog;
 use App\Support\PlatformServiceVendor;
 use App\Support\ServiceAvailability;
@@ -230,7 +231,7 @@ class PublicCatalogueReadService
                     ->whereKey($id)->where('is_active', true)->whereIn('vendor_id', $productVendorIds)
                     ->first(['id', 'vendor_id', 'name', 'description', 'price']);
 
-                return $product === null ? null : $this->ownedItem($product, $vendors, true);
+                return $product === null ? null : $this->ownedItem($product, $vendors, true, new OfferAvailability);
 
             case 'reseller':
                 $listing = ResellerProduct::query()
@@ -239,7 +240,7 @@ class PublicCatalogueReadService
                     ->with('product:id,name,description')
                     ->first(['id', 'product_id', 'reseller_vendor_id', 'selling_price']);
 
-                return $listing === null ? null : $this->listingItem($listing, $vendors, true);
+                return $listing === null ? null : $this->listingItem($listing, $vendors, true, new OfferAvailability);
 
             default:
                 if (! isset($vendors['results'])) {
@@ -321,14 +322,15 @@ class PublicCatalogueReadService
         $cut = $owned->count() > self::SCAN_LIMIT || $listings->count() > self::SCAN_LIMIT;
 
         $items = [];
+        $offers = new OfferAvailability;
         foreach ($owned->take(self::SCAN_LIMIT) as $product) {
-            $item = $this->ownedItem($product, [$category => $vendor], false);
+            $item = $this->ownedItem($product, [$category => $vendor], false, $offers);
             if ($item !== null && $this->matches($item, $terms)) {
                 $items[] = $item;
             }
         }
         foreach ($listings->take(self::SCAN_LIMIT) as $listing) {
-            $item = $this->listingItem($listing, [$category => $vendor], false);
+            $item = $this->listingItem($listing, [$category => $vendor], false, $offers);
             if ($item !== null && $this->matches($item, $terms)) {
                 $items[] = $item;
             }
@@ -445,13 +447,17 @@ class PublicCatalogueReadService
      * @param  array<string,Vendor>  $vendors  category => the open, assigned vendor
      * @return ?array<string,mixed>
      */
-    private function ownedItem(Product $product, array $vendors, bool $withNotes): ?array
+    private function ownedItem(Product $product, array $vendors, bool $withNotes, OfferAvailability $offers): ?array
     {
         [$meta, $description] = $this->decode($product->description);
         $category = $this->categoryOf($meta);
 
         // The product must belong to the vendor assigned to ITS category (checked again here for find()).
         if (! in_array($category, self::PRODUCT_CATEGORIES, true) || ! isset($vendors[$category]) || $vendors[$category]->id !== $product->vendor_id) {
+            return null;
+        }
+
+        if ($offers->isMetaClosed($category, $meta)) {
             return null;
         }
 
@@ -462,7 +468,7 @@ class PublicCatalogueReadService
      * @param  array<string,Vendor>  $vendors
      * @return ?array<string,mixed>
      */
-    private function listingItem(ResellerProduct $listing, array $vendors, bool $withNotes): ?array
+    private function listingItem(ResellerProduct $listing, array $vendors, bool $withNotes, OfferAvailability $offers): ?array
     {
         $source = $listing->product;
         if ($source === null) {
@@ -473,6 +479,10 @@ class PublicCatalogueReadService
         $category = $this->categoryOf($meta);
 
         if (! in_array($category, self::PRODUCT_CATEGORIES, true) || ! isset($vendors[$category]) || $vendors[$category]->id !== $listing->reseller_vendor_id) {
+            return null;
+        }
+
+        if ($offers->isMetaClosed($category, $meta)) {
             return null;
         }
 

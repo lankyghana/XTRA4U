@@ -6,6 +6,7 @@ use App\Models\Developer\DeveloperApplication;
 use App\Models\NetworkService;
 use App\Models\Product;
 use App\Models\ResellerProduct;
+use App\Support\OfferAvailability;
 use App\Support\ServiceAvailability;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -53,8 +54,14 @@ class PublicCatalogService
 
         $images = $this->networkImages();
 
-        $owned = $this->ownedQuery($app)->get()->map(fn (Product $p) => $this->ownedOffer($p, $images));
-        $reseller = $this->resellerQuery($app)->get()->map(fn (ResellerProduct $r) => $this->resellerOffer($r, $images));
+        $availability = new OfferAvailability;
+
+        $owned = $this->ownedQuery($app)->get()
+            ->reject(fn (Product $p) => $availability->isProductClosed($p))
+            ->map(fn (Product $p) => $this->ownedOffer($p, $images));
+        $reseller = $this->resellerQuery($app)->get()
+            ->reject(fn (ResellerProduct $r) => $availability->isProductClosed($r->product))
+            ->map(fn (ResellerProduct $r) => $this->resellerOffer($r, $images));
 
         $offers = $owned->concat($reseller)
             ->filter(fn (array $o) => in_array($o['service'], $open, true) && $o['price'] > 0);
@@ -70,18 +77,21 @@ class PublicCatalogService
         }
 
         $images = $this->networkImages();
+        $source = null;
 
         if (str_starts_with($offerId, self::PREFIX_OWNED) && ctype_digit($id = substr($offerId, strlen(self::PREFIX_OWNED)))) {
-            $product = $this->ownedQuery($app)->whereKey((int) $id)->first();
-            $offer = $product ? $this->ownedOffer($product, $images) : null;
+            $source = $this->ownedQuery($app)->whereKey((int) $id)->first();
+            $offer = $source ? $this->ownedOffer($source, $images) : null;
         } elseif (str_starts_with($offerId, self::PREFIX_RESELLER) && ctype_digit($id = substr($offerId, strlen(self::PREFIX_RESELLER)))) {
             $listing = $this->resellerQuery($app)->whereKey((int) $id)->first();
+            $source = $listing?->product;
             $offer = $listing ? $this->resellerOffer($listing, $images) : null;
         } else {
             return null;
         }
 
-        if (! $offer || $offer['price'] <= 0 || ! in_array($offer['service'], $this->openCategories(), true)) {
+        if (! $offer || $offer['price'] <= 0 || ! in_array($offer['service'], $this->openCategories(), true)
+            || (new OfferAvailability)->isProductClosed($source)) {
             return null;
         }
 
