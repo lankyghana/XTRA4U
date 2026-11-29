@@ -257,6 +257,7 @@ Webhook and callback requests are hints; the verified gateway response is the ev
 Vendor quick-buy (`/vendor/quick-buy` and the wallet branch of `PurchaseController::store`) pays with the vendor's wallet:
 
 - Requires an authenticated vendor session (`auth('vendor')`); the paying identity is never taken from the request.
+- Admin > Service Availability applies here too: a closed category, or a closed network / service within one (`App\Support\OfferAvailability`), is refused before any order or wallet debit, and Quick Buy shows it as temporarily closed.
 - The charge is `base price + 2% platform fee`, computed server-side and frozen as the order's `expected_amount`.
 - The order is created through the idempotency guard **before** any wallet lock is taken.
 - The wallet debit (`WalletService::debitVendorFromTopups`) runs under a vendor row lock. Only when the debit succeeds is the order stamped `wallet_verified` and completed through `PaymentService::completeVendorWalletOrder()`. A failed debit never marks the order paid.
