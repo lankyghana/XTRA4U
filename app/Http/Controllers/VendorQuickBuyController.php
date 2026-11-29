@@ -8,6 +8,7 @@ use App\Models\Vendor;
 use App\Models\ResellerProduct;
 use App\Models\WalletTopup;
 use App\Models\NetworkService;
+use App\Support\OfferAvailability;
 use App\Support\ServiceAvailability;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -44,11 +45,16 @@ class VendorQuickBuyController extends Controller
 
         $networkServices = NetworkService::active()->get()->keyBy(fn ($svc) => strtolower($svc->name));
 
+        // Items an admin has closed (category or network / service) are shown as closed; PurchaseController
+        // refuses them on submit.
+        $offers = new OfferAvailability;
+
         $products = Product::where('vendor_id', $vendor->id)
             ->where('is_active', true)
             ->orderBy('created_at')
             ->get()
-            ->map(function ($p) {
+            ->map(function ($p) use ($offers) {
+                $p->is_closed = $offers->isProductUnavailable($p);
                 // The category lives in the description metadata (there is no column); it picks the tab.
                 $p->category = ServiceAvailability::categoryForProduct($p);
                 $p->base_price = (float) ($p->min_base_price ?? $p->price);
@@ -78,7 +84,7 @@ class VendorQuickBuyController extends Controller
             ->where('is_active', true)
             ->with('product')
             ->get()
-            ->map(function ($rp) {
+            ->map(function ($rp) use ($offers) {
                 $prod = $rp->product;
                 if (! $prod) return null;
 
@@ -106,6 +112,7 @@ class VendorQuickBuyController extends Controller
                     'network_logo' => null, // populated after merge using lookup
                     'created_at' => $prod->created_at,
                     'is_reseller' => true,
+                    'is_closed' => $offers->isProductUnavailable($prod),
                     'reseller_product_id' => $rp->id,
                     'original_product_id' => $prod->id,
                 ];
@@ -141,6 +148,7 @@ class VendorQuickBuyController extends Controller
                 'created_at' => now(),
                 'is_reseller' => false,
                 'is_afa' => true,
+                'is_closed' => ServiceAvailability::isClosed('afa'),
                 'afa_url' => route('afa.register', $vendor->vendor_code),
             ];
             
@@ -169,7 +177,9 @@ class VendorQuickBuyController extends Controller
             return max(0.0, (float) $available);
         });
 
-        return view('vendor.quick_buy', compact('vendor', 'products', 'totalTopups'));
+        $closedMessage = ServiceAvailability::message();
+
+        return view('vendor.quick_buy', compact('vendor', 'products', 'totalTopups', 'closedMessage'));
     }
 
     public function store(Request $request)

@@ -44,6 +44,7 @@
                         'logo' => $logo,
                         'is_afa' => $product->is_afa ?? false,
                         'afa_url' => $product->afa_url ?? null,
+                        'is_closed' => (bool) ($product->is_closed ?? false),
                     ];
                 })->values(),
             ];
@@ -183,9 +184,17 @@
                 <p class="text-xs uppercase tracking-wide text-gray-500">Choose Service</p>
                 <div class="mt-3 space-y-3">
                     <template x-for="service in servicesForSelectedCategory()" :key="service.value">
-                        <button type="button" @click="selectService(service.value)" :class="serviceSelected(service.value) ? 'border-violet-400 bg-violet-50 text-brand-violet-deep shadow-sm' : 'border-gray-200 bg-white text-gray-800 hover:border-violet-100'" class="w-full rounded-xl border px-4 py-3 text-left font-medium flex items-center gap-3">
+                        <button type="button" @click="selectService(service.value)" :disabled="service.closed" :class="service.closed ? 'border-gray-200 bg-gray-50 text-gray-400 cursor-not-allowed' : (serviceSelected(service.value) ? 'border-violet-400 bg-violet-50 text-brand-violet-deep shadow-sm' : 'border-gray-200 bg-white text-gray-800 hover:border-violet-100')" class="w-full rounded-xl border px-4 py-3 text-left font-medium flex items-center gap-3">
                             <img :src="service.logo || '/images/default-provider.png'" alt="" class="w-12 h-12 rounded-md object-cover">
-                            <span class="text-lg" x-text="service.label"></span>
+                            <span>
+                                <span class="block text-lg" x-text="service.label"></span>
+                                <template x-if="service.closed">
+                                    <span class="block mt-1">
+                                        <span class="px-2 py-0.5 text-xs font-medium bg-amber-100 text-amber-800 rounded-full">Temporarily closed</span>
+                                        <span class="block mt-1 text-xs text-gray-500">{{ $closedMessage }}</span>
+                                    </span>
+                                </template>
+                            </span>
                         </button>
                     </template>
                     <template x-if="servicesForSelectedCategory().length === 0">
@@ -235,7 +244,7 @@
                     <div class="space-y-3">
                         <template x-for="product in filteredProducts()" :key="product.id">
                             <div>
-                                <button type="button" role="button" :aria-pressed="String(productId) === String(product.id) ? 'true' : 'false'" class="w-full text-left bg-white border rounded-xl p-5 shadow-sm hover:shadow-md transition flex flex-col gap-3 focus:outline-none focus:ring-4 focus:ring-violet-100" :class="String(productId) === String(product.id) ? 'border-violet-400 ring-2 ring-violet-200 bg-violet-50' : 'border-gray-100'" @click="selectProduct(product.id)">
+                                <button type="button" role="button" :aria-pressed="String(productId) === String(product.id) ? 'true' : 'false'" :disabled="product.is_closed" class="w-full text-left bg-white border rounded-xl p-5 shadow-sm hover:shadow-md transition flex flex-col gap-3 focus:outline-none focus:ring-4 focus:ring-violet-100" :class="product.is_closed ? 'border-gray-100 opacity-60 cursor-not-allowed' : (String(productId) === String(product.id) ? 'border-violet-400 ring-2 ring-violet-200 bg-violet-50' : 'border-gray-100')" @click="selectProduct(product.id)">
                                     <div class="flex items-start gap-4">
                                         <img :src="product.logo || '/images/default-provider.png'" alt="" class="w-12 h-12 rounded-md object-cover flex-shrink-0">
                                         <div class="flex-1 flex justify-between items-start">
@@ -243,6 +252,7 @@
                                                 <div class="flex items-center gap-2">
                                                     <div class="font-semibold text-gray-900" x-text="product.name"></div>
                                                     <span class="px-2 py-0.5 text-xs font-medium bg-green-100 text-green-700 rounded-full" x-show="product.tag" x-text="product.tag"></span>
+                                                    <span class="px-2 py-0.5 text-xs font-medium bg-amber-100 text-amber-800 rounded-full" x-show="product.is_closed">Temporarily closed</span>
                                                 </div>
                                                 <div class="text-sm text-gray-500 mt-1" x-text="sizeLabel(product)"></div>
                                             </div>
@@ -398,9 +408,11 @@ document.addEventListener('alpine:init', () => {
             products.forEach(p => {
                 const key = (p.network && String(p.network).trim()) ? String(p.network).trim() : 'Other';
                 if (!byService[key]) {
-                    byService[key] = { value: key, label: key, count: 0, logo: p.logo || null, is_afa: p.is_afa, afa_url: p.afa_url };
+                    byService[key] = { value: key, label: key, count: 0, logo: p.logo || null, is_afa: p.is_afa, afa_url: p.afa_url, closed: true };
                 }
                 byService[key].count += 1;
+                // A service is closed only when nothing under it can be bought.
+                if (!p.is_closed) byService[key].closed = false;
                 if (!byService[key].logo && p.logo) {
                     byService[key].logo = p.logo;
                 }
@@ -412,6 +424,7 @@ document.addEventListener('alpine:init', () => {
         selectService(value) {
             const services = this.servicesForSelectedCategory();
             const svc = services.find(s => String(s.value) === String(value));
+            if (svc && svc.closed) return;
             if (svc && svc.is_afa && svc.afa_url) {
                 window.location.href = svc.afa_url;
                 return;
@@ -432,7 +445,7 @@ document.addEventListener('alpine:init', () => {
 
         autoSelectDefaultService() {
             const services = this.servicesForSelectedCategory();
-            const mtn = services.find(s => String(s.label || s.value || '').toLowerCase() === 'mtn');
+            const mtn = services.find(s => !s.closed && String(s.label || s.value || '').toLowerCase() === 'mtn');
             this.serviceFilter = mtn ? mtn.value : null;
             this.productId = null;
             this.packageLocked = false;
@@ -440,6 +453,7 @@ document.addEventListener('alpine:init', () => {
 
         selectProduct(id) {
             const prod = (this.products || []).find(pr => String(pr.id) === String(id));
+            if (prod && prod.is_closed) return;
             if (prod && prod.is_afa && prod.afa_url) {
                 window.location.href = prod.afa_url;
                 return;
