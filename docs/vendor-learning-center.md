@@ -4,9 +4,9 @@ Admin-managed YouTube tutorials that approved vendors watch inside their dashboa
 
 ## Workflow
 
-**Admin** (`Admin > Support > Tutorials`): Add tutorial -> paste a normal YouTube link, title, description, category (fixed list in `VendorTutorial::CATEGORIES`), optional duration (`04:35` or `1:02:30`), featured, display order, status. A thumbnail preview appears as soon as the link is recognised. Save as **Draft** to hide it, or **Published** to show it to vendors. The list has search, category and status filters, Edit, Preview, Publish/Unpublish and Delete (soft delete, with a confirmation).
+**Admin** (`Admin > Support > Tutorials`): Add tutorial -> paste a normal YouTube link, title, description, category (fixed list in `VendorTutorial::CATEGORIES`), optional duration (`04:35` or `1:02:30`), featured, display order, status. The form shows a live preview card (thumbnail, category, status, title) as soon as the link is recognised. Save as **Draft** to hide it, or **Published** to show it to vendors. The list shows Total / Published / Draft counts, a thumbnail, category, status, display order and publication date per row, with title search, category and status filters, pagination, Edit, Preview, Publish/Unpublish and Delete (soft delete, behind an in-page confirmation dialog).
 
-**Vendor** (`Tutorials` in the sidebar, `/vendor/tutorials`): search by title, filter by category, a Featured strip and a Latest list (12 per page), and a watch page with the player and full description. The vendor dashboard shows up to three picks (featured, then display order, then newest) under "Learn How to Use XTRA4U"; it hides itself when nothing is published.
+**Vendor** (`How to use App` in the sidebar, `/vendor/tutorials`, page heading "Learning Centre"): a header with the tutorial count, a search box and category dropdown (with Clear filters), a prominent hero tutorial (the first admin-featured one, otherwise the newest) shown only on the unfiltered first page and never repeated in the grid, then an "All tutorials" grid of cards (3 / 2 / 1 columns depending on the width of the content area; 12 per page, featured first, then display order, then newest). Empty states cover: nothing published, no search match, no tutorials in a category, and both. The watch page has the player, category, date, duration, full description, a Back link and a Related tutorials list (same category only; hidden when there are none). The vendor dashboard shows up to three picks under "Learn How to Use XTRA4U"; it hides itself when nothing is published.
 
 ## Data
 
@@ -40,6 +40,6 @@ The player iframe is lazy-loaded, sandboxed, allows fullscreen and does not auto
 ## Deployment
 
 1. Deploy, then `php artisan migrate` (adds one new table, touches nothing else).
-2. No queue worker, scheduler, config or `.env` change is needed. The views use Tailwind utility classes, and `public/build` is committed: the views were written to use only classes already present in the committed `public/build` CSS (checked against the compiled file), so no rebuild is required. If you later restyle them, run `npm run build` and deploy the refreshed assets.
+2. No queue worker, scheduler, config or `.env` change is needed. The views use Tailwind utility classes, and `public/build` is committed: the views were written to use only classes already present in the committed `public/build` CSS (checked against the compiled file), so no rebuild is required. The Learning Centre styles are plain scoped CSS (`resources/views/vendor/tutorials/_styles.blade.php`, classes prefixed `lc-`, pushed to the `styles` stack once per page), not new Tailwind utilities, precisely so that nothing depends on `npm run build`.
 3. The dashboard card catches query failures, so deploying code a moment before the migration cannot break the vendor dashboard.
 4. Tests: `php -d memory_limit=1024M vendor/bin/phpunit tests/Feature/LearningCenter`.
