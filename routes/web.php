@@ -687,6 +687,14 @@ Route::middleware(['admin.only'])->prefix('admin')->name('admin.')->group(functi
     Route::post('vendor-tier-promotions/{vendor}/approve', [\App\Http\Controllers\Admin\VendorTierPromotionController::class, 'approve'])->name('vendor-tier-promotions.approve');
     Route::post('vendor-tier-promotions/{vendor}/reject', [\App\Http\Controllers\Admin\VendorTierPromotionController::class, 'reject'])->name('vendor-tier-promotions.reject');
 
+    // Vendor Learning Center: tutorials (admin-managed YouTube links).
+    Route::resource('tutorials', \App\Http\Controllers\Admin\VendorTutorialController::class)
+        ->except(['show'])
+        ->parameters(['tutorials' => 'tutorial'])
+        ->whereNumber('tutorial');
+    Route::get('tutorials/{tutorial}/preview', [\App\Http\Controllers\Admin\VendorTutorialController::class, 'preview'])->whereNumber('tutorial')->name('tutorials.preview');
+    Route::post('tutorials/{tutorial}/publish', [\App\Http\Controllers\Admin\VendorTutorialController::class, 'publish'])->whereNumber('tutorial')->name('tutorials.publish');
+    Route::post('tutorials/{tutorial}/unpublish', [\App\Http\Controllers\Admin\VendorTutorialController::class, 'unpublish'])->whereNumber('tutorial')->name('tutorials.unpublish');
     // Vendor Tier History / Audit Log
     Route::get('vendor-tier-history', [\App\Http\Controllers\Admin\AdminSettingsController::class, 'index'])->name('vendor-tier-history.index');
 });
