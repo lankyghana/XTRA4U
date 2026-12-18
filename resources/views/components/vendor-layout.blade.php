@@ -70,7 +70,7 @@
         ],
         [
             'key' => 'tutorials',
-            'label' => 'Tutorials',
+            'label' => 'How to use App',
             'href' => route('vendor.tutorials.index'),
             'matches' => ['vendor.tutorials.*'],
         ],

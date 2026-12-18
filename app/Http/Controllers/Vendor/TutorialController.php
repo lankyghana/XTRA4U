@@ -7,7 +7,7 @@ use App\Models\VendorTutorial;
 use Illuminate\Http\Request;
 
 /**
- * Vendor Learning Center (read-only). Routes sit behind `vendor.approved`.
+ * Vendor Learning Centre (read-only). Routes sit behind `vendor.approved`.
  * Every query starts from VendorTutorial::published(), which excludes drafts and soft-deleted rows, so a
  * guessed or manipulated id can never reveal an unpublished tutorial: it is a plain 404.
  */
@@ -15,7 +15,7 @@ class TutorialController extends Controller
 {
     private const PER_PAGE = 12;
 
-    private const FEATURED_LIMIT = 6;
+    private const RELATED_LIMIT = 4;
 
     public function index(Request $request)
     {
@@ -31,30 +31,30 @@ class TutorialController extends Controller
             ->searchTitle($q)
             ->when($category !== '', fn ($query) => $query->where('category', $category));
 
-        // Unfiltered first page: a Featured strip, and the paginated list below it excludes those so nothing repeats.
-        $showFeatured = ! $filtered && (int) $request->query('page', 1) <= 1;
-        $featured = $showFeatured
-            ? $base()->where('is_featured', true)->displayOrder()->limit(self::FEATURED_LIMIT)->get()
-            : collect();
-
-        $listQuery = $base();
+        // Unfiltered view: one prominent tutorial on top (an admin-featured one, otherwise the newest), and the
+        // grid below excludes it on every page so nothing is listed twice.
+        $hero = null;
         if (! $filtered) {
-            $listQuery->where('is_featured', false);
+            $hero = VendorTutorial::query()->published()->where('is_featured', true)->displayOrder()->first()
+                ?? VendorTutorial::query()->published()->orderByDesc('published_at')->orderByDesc('id')->first();
         }
 
-        $tutorials = $listQuery->displayOrder()->paginate(self::PER_PAGE)->withQueryString();
+        $tutorials = $base()
+            ->when($hero, fn ($query) => $query->where('id', '!=', $hero->id))
+            ->displayOrder()
+            ->paginate(self::PER_PAGE)
+            ->withQueryString();
 
         $categories = VendorTutorial::query()->published()->distinct()->orderBy('category')->pluck('category');
 
         return view('vendor.tutorials.index', [
             'vendor' => auth('vendor')->user(),
+            'hero' => (int) $request->query('page', 1) <= 1 ? $hero : null,
             'tutorials' => $tutorials,
-            'featured' => $featured,
             'categories' => $categories,
             'filters' => ['q' => $q, 'category' => $category],
             'filtered' => $filtered,
-            'hasAny' => $filtered || $featured->isNotEmpty() || $tutorials->total() > 0
-                || VendorTutorial::query()->published()->exists(),
+            'totalCount' => VendorTutorial::query()->published()->count(),
         ]);
     }
 
@@ -62,17 +62,17 @@ class TutorialController extends Controller
     {
         $video = VendorTutorial::query()->published()->findOrFail($tutorial);
 
-        $more = VendorTutorial::query()->published()
+        $related = VendorTutorial::query()->published()
             ->where('id', '!=', $video->id)
             ->where('category', $video->category)
             ->displayOrder()
-            ->limit(3)
+            ->limit(self::RELATED_LIMIT)
             ->get();
 
         return view('vendor.tutorials.show', [
             'vendor' => auth('vendor')->user(),
             'tutorial' => $video,
-            'more' => $more,
+            'related' => $related,
         ]);
     }
 }

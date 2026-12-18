@@ -1,26 +1,24 @@
-@php /** @var \App\Models\VendorTutorial $tutorial */ @endphp
-<article class="flex flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
-    <a href="{{ route('vendor.tutorials.show', $tutorial->id) }}" class="relative block bg-gray-100" style="aspect-ratio: 16 / 9;" tabindex="-1" aria-hidden="true">
+@php /** @var \App\Models\VendorTutorial $tutorial */ $url = route('vendor.tutorials.show', $tutorial->id); @endphp
+<article class="lc-card">
+    <a href="{{ $url }}" class="lc-thumb" tabindex="-1" aria-hidden="true">
         @if ($tutorial->thumbnail_url)
-            <img src="{{ $tutorial->thumbnail_url }}" alt="" loading="lazy" class="h-full w-full object-cover">
+            <img src="{{ $tutorial->thumbnail_url }}" alt="" loading="lazy">
         @endif
-        @if ($tutorial->duration)
-            <span class="absolute rounded bg-gray-900 px-1.5 py-0.5 text-xs font-medium text-white" style="right:.5rem;bottom:.5rem;opacity:.9">{{ $tutorial->duration }}</span>
-        @endif
+        <span class="lc-play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v13.72a1 1 0 001.53.85l10.8-6.86a1 1 0 000-1.7L9.53 4.29A1 1 0 008 5.14z"/></svg></span>
+        @if ($tutorial->duration)<span class="lc-duration">{{ $tutorial->duration }}</span>@endif
     </a>
-    <div class="flex flex-1 flex-col p-4">
-        <div class="mb-2 flex flex-wrap items-center gap-2">
-            <span class="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-700">{{ $tutorial->category }}</span>
-            @if ($tutorial->is_featured)
-                <span class="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800 ring-1 ring-inset ring-amber-600/25">Featured</span>
-            @endif
+    <div class="lc-card-body">
+        <div class="lc-badges">
+            <span class="lc-badge">{{ $tutorial->category }}</span>
+            @if ($tutorial->is_featured)<span class="lc-badge lc-badge-featured">Featured</span>@endif
         </div>
-        <h3 class="text-base font-semibold text-gray-900">{{ $tutorial->title }}</h3>
-        <p class="mt-1 flex-1 text-sm text-gray-600">{{ \Illuminate\Support\Str::limit($tutorial->description, 120) }}</p>
-        <div class="mt-4">
-            <x-button :href="route('vendor.tutorials.show', $tutorial->id)" variant="primary" size="sm" class="w-full sm:w-auto">
-                <span class="sr-only">Watch </span>Watch Video<span class="sr-only">: {{ $tutorial->title }}</span>
-            </x-button>
+        <h3 class="lc-title lc-clamp-2"><a href="{{ $url }}">{{ $tutorial->title }}</a></h3>
+        <p class="lc-desc lc-clamp-3">{{ \Illuminate\Support\Str::limit($tutorial->description, 180) }}</p>
+        <div class="lc-foot">
+            <span class="lc-date">{{ $tutorial->published_at?->format('d M Y') }}</span>
+            <a href="{{ $url }}" class="lc-btn lc-btn-primary lc-btn-sm">
+                Watch Tutorial<span class="sr-only">: {{ $tutorial->title }}</span>
+            </a>
         </div>
     </div>
 </article>

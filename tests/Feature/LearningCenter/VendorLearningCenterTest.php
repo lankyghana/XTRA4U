@@ -40,7 +40,7 @@ class VendorLearningCenterTest extends LearningCenterTestCase
 
         $this->get(route('vendor.tutorials.index'))
             ->assertOk()
-            ->assertSee('Tutorials')
+            ->assertSee('How to use App')
             ->assertSee('Visible guide')
             ->assertDontSee('Secret draft')
             ->assertDontSee('Removed guide');
@@ -51,7 +51,7 @@ class VendorLearningCenterTest extends LearningCenterTestCase
         $this->actingAsVendor();
         VendorTutorial::factory()->draft()->create();
 
-        $this->get(route('vendor.tutorials.index'))->assertOk()->assertSee('No tutorials yet');
+        $this->get(route('vendor.tutorials.index'))->assertOk()->assertSee('No tutorials available yet');
     }
 
     public function test_vendor_can_watch_a_published_tutorial(): void
@@ -66,7 +66,7 @@ class VendorLearningCenterTest extends LearningCenterTestCase
             ->assertSee('Line one')
             ->assertSee('Back to tutorials')
             ->assertSee('src="https://www.youtube-nocookie.com/embed/'.self::GOOD_ID.'?rel=0"', false)
-            ->assertSee('allowfullscreen', false)
+            ->assertSee('allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen"', false)
             ->assertSee('loading="lazy"', false)
             ->assertSee('https://www.youtube.com/watch?v='.self::GOOD_ID, false);
         $this->assertStringNotContainsString('autoplay=1', $response->getContent());
@@ -120,18 +120,104 @@ class VendorLearningCenterTest extends LearningCenterTestCase
         $this->assertSame(['USSD Subscription'], $this->get(route('vendor.tutorials.index'))->viewData('categories')->all());
     }
 
-    public function test_featured_tutorials_are_shown_first_and_not_repeated(): void
+    public function test_featured_tutorial_is_the_hero_and_is_not_repeated_in_the_grid(): void
     {
         $this->actingAsVendor();
-        VendorTutorial::factory()->featured()->create(['title' => 'Featured guide']);
-        VendorTutorial::factory()->create(['title' => 'Ordinary guide']);
+        VendorTutorial::factory()->featured()->create(['title' => 'Featured guide', 'published_at' => now()->subDays(9)]);
+        VendorTutorial::factory()->create(['title' => 'Ordinary guide', 'published_at' => now()]);
 
         $response = $this->get(route('vendor.tutorials.index'));
-        $response->assertSee('Featured tutorials')->assertSee('Latest tutorials')->assertSee('Featured guide')->assertSee('Ordinary guide');
-        $this->assertSame(1, substr_count($response->getContent(), '>Featured guide</h3>'));
+        $response->assertSee('Featured tutorial')->assertSee('All tutorials')->assertSee('Featured guide')->assertSee('Ordinary guide');
 
-        $this->assertSame(['Featured guide'], $response->viewData('featured')->pluck('title')->all());
+        $this->assertSame('Featured guide', $response->viewData('hero')->title);
         $this->assertSame(['Ordinary guide'], $response->viewData('tutorials')->pluck('title')->all());
+        $this->assertSame(1, substr_count($response->getContent(), '>Featured guide</h2>'));
+        $this->assertSame(0, substr_count($response->getContent(), '>Featured guide</a></h3>'));
+    }
+
+    public function test_without_a_featured_tutorial_the_newest_is_the_hero(): void
+    {
+        $this->actingAsVendor();
+        VendorTutorial::factory()->create(['title' => 'Older', 'published_at' => now()->subDays(5)]);
+        VendorTutorial::factory()->create(['title' => 'Newest', 'published_at' => now()]);
+        VendorTutorial::factory()->draft()->create(['title' => 'Draft newer still']);
+
+        $response = $this->get(route('vendor.tutorials.index'));
+
+        $this->assertSame('Newest', $response->viewData('hero')->title);
+        $this->assertSame(['Older'], $response->viewData('tutorials')->pluck('title')->all());
+        $response->assertSee('Latest tutorial')->assertDontSee('Draft newer still');
+    }
+
+    public function test_a_single_tutorial_is_shown_as_the_hero_without_an_empty_grid(): void
+    {
+        $this->actingAsVendor();
+        VendorTutorial::factory()->create(['title' => 'Only one']);
+
+        $this->get(route('vendor.tutorials.index'))->assertOk()->assertSee('Only one')->assertDontSee('All tutorials')->assertDontSee('No tutorials');
+    }
+
+    public function test_hero_is_hidden_while_filtering_and_on_later_pages(): void
+    {
+        $this->actingAsVendor();
+        VendorTutorial::factory()->featured()->create(['title' => 'Hero guide']);
+        VendorTutorial::factory()->count(13)->create(['title' => 'Grid guide']);
+
+        $this->assertNull($this->get(route('vendor.tutorials.index', ['q' => 'guide']))->viewData('hero'));
+        $this->assertNull($this->get(route('vendor.tutorials.index', ['category' => 'Getting Started']))->viewData('hero'));
+        $this->assertNull($this->get(route('vendor.tutorials.index', ['page' => 2]))->viewData('hero'));
+        // ...and it is still never repeated in the grid on any page.
+        $this->assertNotContains('Hero guide', $this->get(route('vendor.tutorials.index', ['page' => 2]))->viewData('tutorials')->pluck('title')->all());
+        $this->assertNotContains('Hero guide', $this->get(route('vendor.tutorials.index'))->viewData('tutorials')->pluck('title')->all());
+    }
+
+    public function test_empty_states_for_search_category_and_both(): void
+    {
+        $this->actingAsVendor();
+        VendorTutorial::factory()->create(['title' => 'Something else', 'category' => 'Getting Started']);
+
+        $this->get(route('vendor.tutorials.index', ['q' => 'zzz']))
+            ->assertSee('No tutorials match your search')->assertSee('Clear filters');
+        // Valid category that has no published tutorials.
+        $this->get(route('vendor.tutorials.index', ['category' => 'Developer API']))
+            ->assertSee('No tutorials in Developer API')->assertSee('Clear filters');
+        $this->get(route('vendor.tutorials.index', ['q' => 'zzz', 'category' => 'Getting Started']))
+            ->assertSee('No matches in Getting Started');
+    }
+
+    public function test_page_has_the_learning_centre_heading_and_count(): void
+    {
+        $this->actingAsVendor();
+        VendorTutorial::factory()->count(2)->create();
+        VendorTutorial::factory()->draft()->create();
+
+        $this->get(route('vendor.tutorials.index'))
+            ->assertSee('Learning Centre')
+            ->assertSee('Learn how to use XTRA4U and grow your business with step-by-step video guides.')
+            ->assertSee('2 tutorials available');
+    }
+
+    public function test_watch_page_lists_related_tutorials_from_the_same_category_only(): void
+    {
+        $this->actingAsVendor();
+        $main = VendorTutorial::factory()->create(['title' => 'Main one', 'category' => 'Developer API']);
+        VendorTutorial::factory()->create(['title' => 'Same category', 'category' => 'Developer API']);
+        VendorTutorial::factory()->create(['title' => 'Other category', 'category' => 'USSD Subscription']);
+        VendorTutorial::factory()->draft()->create(['title' => 'Draft same category', 'category' => 'Developer API']);
+
+        $response = $this->get(route('vendor.tutorials.show', $main->id));
+
+        $this->assertSame(['Same category'], $response->viewData('related')->pluck('title')->all());
+        $response->assertSee('Related tutorials')->assertDontSee('Other category')->assertDontSee('Draft same category');
+    }
+
+    public function test_watch_page_hides_related_section_when_there_is_nothing_related(): void
+    {
+        $this->actingAsVendor();
+        $main = VendorTutorial::factory()->create();
+
+        $this->get(route('vendor.tutorials.show', $main->id))->assertOk()->assertDontSee('Related tutorials')
+            ->assertSee('lc-watch-solo', false);
     }
 
     public function test_featured_draft_is_never_shown(): void
@@ -139,7 +225,7 @@ class VendorLearningCenterTest extends LearningCenterTestCase
         $this->actingAsVendor();
         VendorTutorial::factory()->draft()->featured()->create(['title' => 'Hidden featured']);
 
-        $this->get(route('vendor.tutorials.index'))->assertDontSee('Hidden featured')->assertDontSee('Featured tutorials');
+        $this->get(route('vendor.tutorials.index'))->assertDontSee('Hidden featured')->assertDontSee('Featured tutorial');
     }
 
     public function test_ordering_is_featured_then_display_order_then_newest(): void
@@ -160,12 +246,14 @@ class VendorLearningCenterTest extends LearningCenterTestCase
         $this->actingAsVendor();
         VendorTutorial::factory()->count(14)->create();
 
+        // 14 published: one is the hero, 13 are paged (12 + 1).
         $first = $this->get(route('vendor.tutorials.index'));
+        $this->assertNotNull($first->viewData('hero'));
         $this->assertSame(12, $first->viewData('tutorials')->count());
-        $this->assertSame(14, $first->viewData('tutorials')->total());
+        $this->assertSame(13, $first->viewData('tutorials')->total());
 
         $second = $this->get(route('vendor.tutorials.index', ['page' => 2]));
-        $this->assertSame(2, $second->viewData('tutorials')->count());
+        $this->assertSame(1, $second->viewData('tutorials')->count());
         $second->assertOk();
     }
 
@@ -203,7 +291,7 @@ class VendorLearningCenterTest extends LearningCenterTestCase
     {
         $this->actingAsVendor();
 
-        $this->get(route('vendor.dashboard'))->assertSee(route('vendor.tutorials.index'), false)->assertSee('Tutorials');
+        $this->get(route('vendor.dashboard'))->assertSee(route('vendor.tutorials.index'), false)->assertSee('How to use App');
     }
 
     public function test_player_page_allows_only_the_privacy_enhanced_youtube_frame(): void

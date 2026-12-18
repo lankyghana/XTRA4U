@@ -1,39 +1,53 @@
 @extends('layouts.vendor')
 
-@section('title', $tutorial->title.' - Tutorials - XTRA4U')
+@section('title', $tutorial->title.' - Learning Centre - XTRA4U')
 
 @section('content')
-<x-vendor-layout :vendor="$vendor" :title="$tutorial->title" subtitle="Tutorials" active="tutorials">
-    <a href="{{ route('vendor.tutorials.index') }}" class="mb-4 inline-flex items-center text-sm font-medium text-brand-violet hover:text-brand-violet-deep">
-        <svg class="mr-1 h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+@include('vendor.tutorials._styles')
+<x-vendor-layout :vendor="$vendor" title="Learning Centre" subtitle="Step-by-step video guides for XTRA4U vendors" active="tutorials">
+<div class="lc">
+    <a href="{{ route('vendor.tutorials.index') }}" class="lc-back">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 19l-7-7 7-7"/></svg>
         Back to tutorials
     </a>
 
-    <div class="max-w-4xl">
-        @include('vendor.tutorials._player', ['tutorial' => $tutorial])
+    <div class="lc-watch {{ $related->isEmpty() ? 'lc-watch-solo' : '' }}">
+        <div>
+            @include('vendor.tutorials._player', ['tutorial' => $tutorial])
 
-        <div class="mt-6">
-            <div class="mb-2 flex flex-wrap items-center gap-2">
-                <span class="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-700">{{ $tutorial->category }}</span>
-                @if ($tutorial->duration)<span class="text-xs text-gray-500">{{ $tutorial->duration }}</span>@endif
-                @if ($tutorial->is_featured)
-                    <span class="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800 ring-1 ring-inset ring-amber-600/25">Featured</span>
-                @endif
-            </div>
-            <h1 class="text-xl font-semibold text-gray-900">{{ $tutorial->title }}</h1>
-            <div class="mt-3 whitespace-pre-line text-sm leading-relaxed text-gray-700">{{ $tutorial->description }}</div>
+            <article class="lc-detail">
+                <div class="lc-badges">
+                    <span class="lc-badge">{{ $tutorial->category }}</span>
+                    @if ($tutorial->is_featured)<span class="lc-badge lc-badge-featured">Featured</span>@endif
+                </div>
+                <h2 class="lc-detail-title">{{ $tutorial->title }}</h2>
+                <div class="lc-meta">
+                    @if ($tutorial->published_at)<span>Published {{ $tutorial->published_at->format('d M Y') }}</span>@endif
+                    @if ($tutorial->duration)<span>{{ $tutorial->duration }}</span>@endif
+                </div>
+                <div class="lc-prose">{{ $tutorial->description }}</div>
+            </article>
         </div>
-    </div>
 
-    @if ($more->isNotEmpty())
-        <section class="mt-10" aria-labelledby="more-heading">
-            <h2 id="more-heading" class="mb-3 text-lg font-semibold text-gray-900">More in {{ $tutorial->category }}</h2>
-            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                @foreach ($more as $item)
-                    @include('vendor.tutorials._card', ['tutorial' => $item])
+        @if ($related->isNotEmpty())
+            <aside class="lc-side" aria-labelledby="related-heading">
+                <h2 id="related-heading" class="lc-side-title">Related tutorials</h2>
+                @foreach ($related as $item)
+                    <a href="{{ route('vendor.tutorials.show', $item->id) }}" class="lc-rel">
+                        <span class="lc-thumb lc-thumb-sm" aria-hidden="true">
+                            @if ($item->thumbnail_url)<img src="{{ $item->thumbnail_url }}" alt="" loading="lazy">@endif
+                            <span class="lc-play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v13.72a1 1 0 001.53.85l10.8-6.86a1 1 0 000-1.7L9.53 4.29A1 1 0 008 5.14z"/></svg></span>
+                            @if ($item->duration)<span class="lc-duration">{{ $item->duration }}</span>@endif
+                        </span>
+                        <span>
+                            <span class="lc-rel-title lc-clamp-3" style="display:-webkit-box">{{ $item->title }}</span>
+                            <span class="lc-rel-meta" style="display:block">{{ $item->category }}</span>
+                        </span>
+                    </a>
                 @endforeach
-            </div>
-        </section>
-    @endif
+            </aside>
+        @endif
+    </div>
+</div>
 </x-vendor-layout>
 @endsection
