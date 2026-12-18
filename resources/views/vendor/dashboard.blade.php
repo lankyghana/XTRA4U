@@ -353,6 +353,7 @@
             </div>
         </div>
     </div>
+    @include('vendor.tutorials._dashboard-card')
 </x-vendor-layout>
 @endsection
 
