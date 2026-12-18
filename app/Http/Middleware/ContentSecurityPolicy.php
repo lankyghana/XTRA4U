@@ -24,6 +24,13 @@ class ContentSecurityPolicy
             'admin.support.show',
         );
 
+        // Learning Center player: only the pages that embed a tutorial may frame the privacy-enhanced YouTube
+        // player, and only that one origin. Every other page keeps frame-src without it.
+        $tutorialPlayer = $request->routeIs(
+            'vendor.tutorials.show',
+            'admin.tutorials.preview',
+        );
+
         // Only apply CSP to HTML responses
         if ($response instanceof Response &&
             str_contains($response->headers->get('Content-Type', ''), 'text/html')) {
@@ -59,7 +66,7 @@ class ContentSecurityPolicy
                 $supportComposer ? "media-src 'self' blob:" : '',
 
                 // Frames: only self and active payment gateway (for payment modals/checkout iframes)
-                "frame-src 'self'{$localDevHosts}{$frameGatewayUrls}",
+                "frame-src 'self'{$localDevHosts}{$frameGatewayUrls}".($tutorialPlayer ? ' https://www.youtube-nocookie.com' : ''),
 
                 // Object/Embed: none (no Flash, etc.)
                 "object-src 'none'",
