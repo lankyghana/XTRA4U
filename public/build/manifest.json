@@ -1,6 +1,6 @@
 {
   "resources/css/app.css": {
-    "file": "assets/app-C5UyOC3i.css",
+    "file": "assets/app-ChER7kan.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -8,10 +8,25 @@
       "app.css"
     ]
   },
+  "resources/css/christmas.css": {
+    "file": "assets/christmas-So_bSNKu.css",
+    "src": "resources/css/christmas.css",
+    "isEntry": true,
+    "name": "christmas",
+    "names": [
+      "christmas.css"
+    ]
+  },
   "resources/js/app.js": {
     "file": "assets/app-B5BSsjzH.js",
     "name": "app",
     "src": "resources/js/app.js",
+    "isEntry": true
+  },
+  "resources/js/christmas.js": {
+    "file": "assets/christmas-B1AW8sl1.js",
+    "name": "christmas",
+    "src": "resources/js/christmas.js",
     "isEntry": true
   }
 }
