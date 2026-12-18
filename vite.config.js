@@ -5,7 +5,13 @@ import tailwindcss from '@tailwindcss/vite';
 export default defineConfig({
     plugins: [
         laravel({
-            input: ['resources/css/app.css', 'resources/js/app.js'],
+            input: [
+                'resources/css/app.css',
+                'resources/js/app.js',
+                // Seasonal layer: separate entries, only requested while the season is active.
+                'resources/css/christmas.css',
+                'resources/js/christmas.js',
+            ],
             refresh: true,
         }),
         tailwindcss(),
