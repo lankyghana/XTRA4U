@@ -610,6 +610,8 @@
     @stack('styles')
 </head>
 <body class="h-full bg-gray-50 antialiased @yield('body-class')" x-data="{ mobileMenuOpen: false }">
+{{-- Platform-wide Christmas layer: renders nothing outside the season. --}}
+<x-seasonal.christmas lift />
     <!-- Header/Navigation -->
     {{-- A page may supply its own chrome by defining the `site-header` /
          `site-footer` sections (the marketplace homepage does). Pages that

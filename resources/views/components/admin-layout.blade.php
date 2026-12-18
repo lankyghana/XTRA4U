@@ -161,6 +161,8 @@
     @stack('styles')
 </head>
 <body class="font-sans antialiased bg-gray-50 text-gray-900">
+{{-- Platform-wide Christmas layer: renders nothing outside the season. --}}
+<x-seasonal.christmas />
 
 <a href="#admin-main" class="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[100] focus:rounded-lg focus:bg-white focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:shadow-lg">Skip to content</a>
 

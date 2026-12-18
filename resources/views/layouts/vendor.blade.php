@@ -22,6 +22,8 @@
     @stack('styles')
 </head>
 <body class="font-sans antialiased bg-gray-50" x-data="{ sidebarOpen: false }">
+{{-- Platform-wide Christmas layer: renders nothing outside the season. --}}
+<x-seasonal.christmas />
     @yield('content')
     
     @stack('scripts')
