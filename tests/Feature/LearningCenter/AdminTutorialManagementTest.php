@@ -219,4 +219,31 @@ class AdminTutorialManagementTest extends LearningCenterTestCase
         }
         $this->assertDatabaseCount('vendor_tutorials', 4);
     }
+
+    public function test_form_redisplays_after_validation_errors_with_empty_fields(): void
+    {
+        $this->actingAsAdminGuard();
+
+        // Empty fields come back from old() as null; the page (and its live preview) must still render.
+        $this->from(route('admin.tutorials.create'))
+            ->followingRedirects()
+            ->post(route('admin.tutorials.store'), $this->validPayload(['title' => '', 'youtube_url' => 'https://vimeo.com/1', 'category' => '', 'duration' => '']))
+            ->assertOk()
+            ->assertSee('Please fix the highlighted fields below.')
+            ->assertSee('The title field is required.')
+            ->assertSee("urlInitial: 'https:\\/\\/vimeo.com\\/1'", false)
+            ->assertSee("title: '',", false);
+    }
+
+    public function test_list_shows_status_counts_and_publication_date(): void
+    {
+        $this->actingAsAdminGuard();
+        VendorTutorial::factory()->count(2)->create(['published_at' => '2026-03-04 10:00:00']);
+        VendorTutorial::factory()->draft()->create();
+
+        $response = $this->get(route('admin.tutorials.index'));
+
+        $this->assertSame(['total' => 3, 'published' => 2, 'draft' => 1], $response->viewData('stats'));
+        $response->assertSee('04 Mar 2026')->assertSee('Not published')->assertSee('Delete this tutorial?');
+    }
 }

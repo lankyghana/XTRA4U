@@ -32,7 +32,14 @@ class VendorTutorialController extends Controller
             ->paginate(self::PER_PAGE)
             ->withQueryString();
 
+        $counts = VendorTutorial::query()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
+
         return view('admin.tutorials.index', [
+            'stats' => [
+                'total' => (int) $counts->sum(),
+                'published' => (int) ($counts[VendorTutorial::STATUS_PUBLISHED] ?? 0),
+                'draft' => (int) ($counts[VendorTutorial::STATUS_DRAFT] ?? 0),
+            ],
             'tutorials' => $tutorials,
             'categories' => VendorTutorial::CATEGORIES,
             'filters' => [

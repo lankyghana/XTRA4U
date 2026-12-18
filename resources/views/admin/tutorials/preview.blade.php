@@ -1,3 +1,4 @@
+@include('vendor.tutorials._styles')
 <x-admin-layout title="Preview tutorial" subtitle="This is how the video appears to vendors" active="tutorials">
     <x-slot name="actions">
         <x-button :href="route('admin.tutorials.edit', $tutorial)" variant="secondary" size="sm">Edit</x-button>
@@ -10,17 +11,21 @@
         </div>
     @endunless
 
-    <div class="max-w-4xl">
+    <div class="lc" style="max-width:56rem; margin-left:0">
         @include('vendor.tutorials._player', ['tutorial' => $tutorial])
 
-        <div class="mt-6">
-            <div class="mb-2 flex flex-wrap items-center gap-2">
-                <span class="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-700">{{ $tutorial->category }}</span>
-                @if ($tutorial->duration)<span class="text-xs text-gray-500">{{ $tutorial->duration }}</span>@endif
-                @if ($tutorial->is_featured)<span class="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800 ring-1 ring-inset ring-amber-600/25">Featured</span>@endif
+        <article class="lc-detail">
+            <div class="lc-badges">
+                <span class="lc-badge">{{ $tutorial->category }}</span>
+                @if ($tutorial->is_featured)<span class="lc-badge lc-badge-featured">Featured</span>@endif
+                <span class="lc-badge {{ $tutorial->isPublished() ? 'lc-badge-live' : 'lc-badge-draft' }}">{{ $tutorial->isPublished() ? 'Published' : 'Draft' }}</span>
             </div>
-            <h2 class="text-xl font-semibold text-gray-900">{{ $tutorial->title }}</h2>
-            <div class="mt-3 whitespace-pre-line text-sm leading-relaxed text-gray-700">{{ $tutorial->description }}</div>
-        </div>
+            <h2 class="lc-detail-title">{{ $tutorial->title }}</h2>
+            <div class="lc-meta">
+                @if ($tutorial->published_at)<span>Published {{ $tutorial->published_at->format('d M Y') }}</span>@endif
+                @if ($tutorial->duration)<span>{{ $tutorial->duration }}</span>@endif
+            </div>
+            <div class="lc-prose">{{ $tutorial->description }}</div>
+        </article>
     </div>
 </x-admin-layout>
