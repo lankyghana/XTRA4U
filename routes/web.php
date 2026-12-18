@@ -294,6 +294,10 @@ Route::middleware(['vendor.approved'])
         Route::get('analytics', [VendorDashboardController::class, 'analytics'])
             ->name('analytics.index');
 
+        // Learning Center: published, admin-managed YouTube tutorials (read-only for vendors).
+        Route::get('tutorials', [\App\Http\Controllers\Vendor\TutorialController::class, 'index'])->name('tutorials.index');
+        Route::get('tutorials/{tutorial}', [\App\Http\Controllers\Vendor\TutorialController::class, 'show'])->whereNumber('tutorial')->name('tutorials.show');
+
         // Vendor Assistant (M5.5): read-only, stateless, mock-provider only, off by default. Two routes, nothing else:
         // no history/conversation endpoint exists. The vendor is always the signed-in one (see AssistantController).
         Route::get('assistant', [\App\Http\Controllers\Vendor\AssistantController::class, 'show'])->name('assistant.show');
