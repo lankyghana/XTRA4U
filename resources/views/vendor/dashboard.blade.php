@@ -137,8 +137,11 @@
              (the period pills above already communicate the selected period) -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <!-- Total Sales -->
-            <div class="bg-white rounded-xl border border-gray-200 p-5 flex flex-col justify-between min-h-[128px]">
-                <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Total Sales</p>
+            <div class="vui-stat bg-white rounded-xl border border-gray-200 p-5 flex flex-col justify-between min-h-[128px]">
+                <div class="vui-stat-head">
+                    <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Total Sales</p>
+                    <span class="vui-stat-icon vui-stat-icon-violet" aria-hidden="true"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3v18h18M7 14l4-4 3 3 5-6"/></svg></span>
+                </div>
                 <div class="mt-3 flex items-baseline gap-1">
                     <span x-show="loading" class="inline-block w-5 h-5 border-2 border-gray-200 border-t-brand-violet rounded-full animate-spin"></span>
                     <template x-if="!loading">
@@ -152,8 +155,11 @@
             </div>
 
             <!-- Net Earnings -->
-            <div class="bg-white rounded-xl border border-gray-200 p-5 flex flex-col justify-between min-h-[128px]">
-                <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Total Earnings (Net)</p>
+            <div class="vui-stat bg-white rounded-xl border border-gray-200 p-5 flex flex-col justify-between min-h-[128px]">
+                <div class="vui-stat-head">
+                    <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Total Earnings (Net)</p>
+                    <span class="vui-stat-icon vui-stat-icon-green" aria-hidden="true"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8V4m0 12v4m8-10a8 8 0 11-16 0 8 8 0 0116 0z"/></svg></span>
+                </div>
                 <div class="mt-3 flex items-baseline gap-1">
                     <span x-show="loading" class="inline-block w-5 h-5 border-2 border-gray-200 border-t-brand-violet rounded-full animate-spin"></span>
                     <template x-if="!loading">
@@ -168,8 +174,11 @@
 
             <!-- Available Balance: not period-filtered, always current. Its own action
                  replaces the removed dashboard withdrawal form. -->
-            <div class="bg-white rounded-xl border border-gray-200 p-5 flex flex-col justify-between min-h-[128px]">
-                <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Available Balance</p>
+            <div class="vui-stat bg-white rounded-xl border border-gray-200 p-5 flex flex-col justify-between min-h-[128px]">
+                <div class="vui-stat-head">
+                    <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Available Balance</p>
+                    <span class="vui-stat-icon vui-stat-icon-amber" aria-hidden="true"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M5 6h14a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2zm11 8h2"/></svg></span>
+                </div>
                 <div class="mt-3 flex items-baseline gap-1">
                     <span class="text-gray-400 text-sm font-medium">GHS</span>
                     <span class="text-2xl font-bold text-gray-900">{{ number_format($withdrawableBalance, 2) }}</span>

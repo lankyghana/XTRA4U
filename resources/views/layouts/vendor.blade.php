@@ -16,6 +16,9 @@
          (window.XtraCheckoutIntent) used by USSD/wallet purchase forms. --}}
     @include('components.checkout_intent')
 
+    {{-- Vendor shell visual layer (plain CSS, no build step; cache-busted by mtime). --}}
+    <link rel="stylesheet" href="{{ asset('css/vendor-ui.css') }}?v={{ @filemtime(public_path('css/vendor-ui.css')) ?: '1' }}">
+
     @stack('styles')
 </head>
 <body class="font-sans antialiased bg-gray-50" x-data="{ sidebarOpen: false }">

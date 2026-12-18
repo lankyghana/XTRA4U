@@ -1,0 +1,240 @@
+/*
+ * Vendor dashboard visual layer.
+ *
+ * Applies the Tutorials ("Learning Centre") look to every page inside the vendor shell:
+ * soft violet page header, rounded bordered cards, calmer tables, consistent form controls
+ * and focus rings.
+ *
+ * Why a static file: `public/build` is committed and deploys do not run npm, so new Tailwind
+ * utility classes would not exist in production. This file is plain CSS, served as-is, and is
+ * cache-busted with its mtime (see layouts/vendor.blade.php).
+ *
+ * Rules are scoped to `.vui` (the vendor header + <main>) so nothing outside the vendor shell
+ * changes. Colour/shape/shadow only: layout, spacing and sizing stay with each page's own
+ * Tailwind classes, and no markup, route or behaviour is touched.
+ */
+
+.vui {
+    --vui-violet: var(--color-brand-violet, #533afd);
+    --vui-violet-deep: var(--color-brand-violet-deep, #4434d4);
+    --vui-violet-soft: var(--color-brand-violet-soft, #ede9fe);
+    --vui-dark: var(--color-brand-dark, #1c1e54);
+    --vui-border: #e5e7eb;
+    --vui-ring: 0 0 0 3px rgb(83 58 253 / .18);
+    --vui-shadow: 0 1px 2px rgb(16 24 40 / .04), 0 1px 3px rgb(16 24 40 / .04);
+}
+
+/* ---------- Page header: soft violet wash, same family as the Learning Centre banner ---------- */
+header.vui {
+    position: relative;
+    overflow: hidden;
+    border-bottom: 1px solid #e3defc;
+    background: linear-gradient(120deg, var(--vui-violet-soft) 0%, #fff 58%);
+    box-shadow: none;
+}
+header.vui::after {
+    content: "";
+    position: absolute;
+    left: -3rem;
+    top: -5rem;
+    width: 14rem;
+    height: 14rem;
+    border-radius: 9999px;
+    background: radial-gradient(circle, rgb(83 58 253 / .1), transparent 70%);
+    pointer-events: none;
+}
+header.vui > * { position: relative; z-index: 1; }
+header.vui h1 {
+    color: var(--vui-dark);
+    letter-spacing: -.01em;
+}
+header.vui h1 + p { color: #4b5563; }
+
+/* ---------- Page canvas ---------- */
+main.vui { background: #f7f7fb; }
+
+/* ---------- Cards: any white, rounded block becomes a soft bordered card ---------- */
+main.vui :is(div, section, article, form, aside, details).bg-white:is(.rounded-lg, .rounded-xl, .rounded-2xl, .rounded-md) {
+    border-radius: 1rem;
+    border-color: var(--vui-border);
+    box-shadow: var(--vui-shadow);
+}
+/* Cards that are already bordered keep their own border; ones that relied on shadow alone get a hairline. */
+main.vui :is(div, section, article, form, aside).bg-white.shadow:not([class*="border"]),
+main.vui :is(div, section, article, form, aside).bg-white.shadow-sm:not([class*="border"]),
+main.vui :is(div, section, article, form, aside).bg-white.shadow-md:not([class*="border"]),
+main.vui :is(div, section, article, form, aside).bg-white.shadow-lg:not([class*="border"]) {
+    border: 1px solid var(--vui-border);
+}
+/* Card headers/footers separated by a divider read lighter. */
+main.vui :is(.border-b, .border-t).border-gray-200 { border-color: #eceef3; }
+main.vui .divide-gray-200 > :not(:last-child) { border-color: #eceef3; }
+
+/* Interactive cards lift slightly on hover (only linked / explicitly hoverable ones). */
+main.vui a.bg-white:is(.rounded-lg, .rounded-xl, .rounded-2xl),
+main.vui :is(div, article).bg-white.hover\:shadow-md,
+main.vui :is(div, article).bg-white.hover\:shadow-lg {
+    transition: box-shadow .18s ease, transform .18s ease, border-color .18s ease;
+}
+main.vui a.bg-white:is(.rounded-lg, .rounded-xl, .rounded-2xl):hover {
+    border-color: #d8d1fb;
+    box-shadow: 0 8px 22px rgb(28 30 84 / .09);
+    transform: translateY(-1px);
+}
+
+/* ---------- Headings inside content ---------- */
+main.vui :is(h2, h3).text-gray-900 { color: var(--vui-dark); }
+
+/* ---------- Form controls ---------- */
+/* Many vendor forms were written for the Tailwind "forms" plugin (border colour but no border width), which
+   is not installed, so those controls render with no visible border. Supply the missing 1px border, only for
+   controls that name a border colour but no width/side, so intentionally borderless ones stay borderless. */
+main.vui :is(
+    input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="hidden"], [type="submit"], [type="button"], [type="color"]),
+    select,
+    textarea
+)[class*="border-"]:not(.border, .border-0, .border-2, .border-4, .border-8, .border-none, .border-transparent, .border-x, .border-y, .border-t, .border-b, .border-l, .border-r, [class*="border-t-"], [class*="border-b-"], [class*="border-l-"], [class*="border-r-"]) {
+    border-width: 1px;
+    border-style: solid;
+}
+/* ...and the forms plugin's default padding, again only where the page set none of its own. */
+main.vui :is(
+    input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="hidden"], [type="submit"], [type="button"], [type="color"]),
+    select,
+    textarea
+)[class*="border-"]:not(.border, .border-0, .border-2, .border-4, .border-8, .border-none, .border-transparent, .border-x, .border-y, .border-t, .border-b, .border-l, .border-r, [class*="border-t-"], [class*="border-b-"], [class*="border-l-"], [class*="border-r-"]):not([class^="p-"], [class*=" p-"], [class^="px-"], [class*=" px-"], [class^="pl-"], [class*=" pl-"], [class^="pr-"], [class*=" pr-"]) {
+    padding-left: .75rem;
+    padding-right: .75rem;
+}
+main.vui :is(
+    input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="hidden"], [type="submit"], [type="button"], [type="color"]),
+    select,
+    textarea
+)[class*="border-"]:not(.border, .border-0, .border-2, .border-4, .border-8, .border-none, .border-transparent, .border-x, .border-y, .border-t, .border-b, .border-l, .border-r, [class*="border-t-"], [class*="border-b-"], [class*="border-l-"], [class*="border-r-"]):not([class^="p-"], [class*=" p-"], [class^="py-"], [class*=" py-"], [class^="pt-"], [class*=" pt-"], [class^="pb-"], [class*=" pb-"]) {
+    padding-top: .5rem;
+    padding-bottom: .5rem;
+}
+/* Corner radius only where the control already opted into rounding (keeps joined input groups intact). */
+main.vui :is(
+    input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="hidden"], [type="submit"], [type="button"], [type="color"]),
+    select,
+    textarea
+):is(.rounded, .rounded-md, .rounded-lg, .rounded-xl) {
+    border-radius: .75rem;
+}
+main.vui :is(
+    input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="hidden"], [type="submit"], [type="button"], [type="color"]),
+    select,
+    textarea
+):not(.border-0, .border-none) {
+    transition: border-color .15s ease, box-shadow .15s ease, background-color .15s ease;
+}
+main.vui :is(input, select, textarea)::placeholder { color: #9ca3af; }
+main.vui :is(
+    input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="hidden"], [type="submit"], [type="button"], [type="color"]),
+    select,
+    textarea
+):focus {
+    outline: none;
+    border-color: var(--vui-violet);
+    box-shadow: var(--vui-ring);
+}
+main.vui :is(input, select, textarea):disabled,
+main.vui :is(input, textarea)[readonly] {
+    background-color: #f3f4f6;
+    color: #6b7280;
+}
+main.vui :is(input[type="checkbox"], input[type="radio"]) { accent-color: var(--vui-violet); }
+main.vui label.block, main.vui label.text-sm.font-medium { color: #374151; }
+
+/* Native <select> arrows look flat; give them a consistent chevron when the page didn't style one. */
+main.vui select:not([multiple], [size]) {
+    -webkit-appearance: none;
+    appearance: none;
+    padding-right: 2.25rem;
+    cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%236b7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 8l5 5 5-5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right .8rem center;
+    background-size: 1.05rem;
+}
+main.vui select:disabled { cursor: not-allowed; }
+
+/* ---------- Buttons ---------- */
+main.vui :is(button, a).bg-brand-violet:is(.rounded-lg, .rounded-md, .rounded-xl) {
+    border-radius: .75rem;
+    box-shadow: 0 1px 2px rgb(16 24 40 / .12);
+}
+main.vui :is(button, a):focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px rgb(83 58 253 / .3);
+}
+/* Outline buttons (white + violet border) share the same corner radius. */
+main.vui :is(button, a):is(.rounded-lg, .rounded-md).border-brand-violet { border-radius: .75rem; }
+
+/* ---------- Tables ---------- */
+main.vui table { border-collapse: separate; border-spacing: 0; }
+main.vui thead th,
+main.vui thead td {
+    background: #f8f9fc;
+    color: #64748b;
+    font-size: .72rem;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    border-bottom: 1px solid #e8eaf0;
+}
+main.vui tbody tr { transition: background-color .12s ease; }
+main.vui tbody tr:hover { background-color: #faf9ff; }
+main.vui tbody td { border-color: #eef0f5; }
+/* Rounded clip for tables that sit directly inside a card wrapper. */
+main.vui .overflow-x-auto { scrollbar-width: thin; }
+
+/* ---------- Status pills: tidy shared weight/spacing on the common badge pattern ---------- */
+main.vui span.rounded-full:is(.bg-green-100, .bg-yellow-100, .bg-red-100, .bg-blue-100, .bg-gray-100, .bg-purple-100, .bg-orange-100) {
+    font-weight: 600;
+}
+
+/* ---------- Pagination ---------- */
+main.vui nav[role="navigation"] :is(a, span).relative.inline-flex { border-radius: .5rem; }
+
+/* ---------- Empty-state dashed panels ---------- */
+main.vui .border-dashed { border-color: #d9d6f5; background-color: #fcfbff; }
+
+/* ---------- Alerts / flash messages keep their colour but get the shared radius ---------- */
+main.vui :is(.bg-green-50, .bg-red-50, .bg-yellow-50, .bg-blue-50, .bg-amber-50).border:is(.rounded-lg, .rounded-md) { border-radius: .85rem; }
+
+/* ---------- Motion preferences ---------- */
+@media (prefers-reduced-motion: reduce) {
+    main.vui *, header.vui * { transition: none !important; }
+    main.vui a.bg-white:hover { transform: none !important; }
+}
+
+/* ---------- Dashboard metric cards ---------- */
+main.vui .vui-stat { position: relative; overflow: hidden; }
+main.vui .vui-stat::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background: linear-gradient(to bottom, var(--vui-violet), #a99bff);
+    opacity: .85;
+}
+.vui-stat-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+.vui-stat-icon {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.1rem;
+    height: 2.1rem;
+    border-radius: .65rem;
+    background: var(--color-brand-violet-soft, #ede9fe);
+    color: var(--color-brand-violet, #533afd);
+}
+.vui-stat-icon svg { width: 1.1rem; height: 1.1rem; }
+.vui-stat-icon-green { background: #dcfce7; color: #15803d; }
+.vui-stat-icon-amber { background: #fef3c7; color: #b45309; }
+main.vui .vui-stat .text-2xl { font-size: 1.75rem; line-height: 2.1rem; letter-spacing: -.02em; color: var(--vui-dark); }

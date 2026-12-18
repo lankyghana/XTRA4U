@@ -356,7 +356,7 @@
 
     <!-- Main content -->
     <div class="flex flex-col flex-1 overflow-hidden">
-        <header class="bg-white shadow-sm border-b border-gray-200">
+        <header class="vui bg-white shadow-sm border-b border-gray-200">
             <div class="flex flex-col gap-4 px-4 py-4 sm:px-6 lg:px-8 md:flex-row md:items-center md:justify-between">
                 <div class="flex items-center gap-3">
                     <button class="md:hidden p-2 rounded-md text-gray-400 hover:text-gray-500 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-brand-violet" @click="openSidebar = true" aria-label="Open sidebar">
@@ -520,7 +520,7 @@
             </div>
         </header>
 
-        <main class="flex-1 overflow-y-auto bg-gray-50">
+        <main class="vui flex-1 overflow-y-auto bg-gray-50">
             <div class="py-6 px-4 sm:px-6 lg:px-8">
                 {{-- Informational notices from Content > Announcements (vendor audience). --}}
                 <x-cms.announcement-bar audience="vendor" />
